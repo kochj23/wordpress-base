@@ -1,10 +1,16 @@
 # Local Development Setup
 
-This document provides instructions for setting up a local development environment with the WordPress Nginx Docker image. These files are not included in the repository but can be created locally.
+This document provides instructions for setting up a local development environment with the WordPress Nginx Docker image. Ready-to-use example templates are committed to the repository (`docker-compose.example.yml`, `mariadb.cnf.example`); copy them to their real (gitignored) filenames and adjust as needed.
 
 ## Docker Compose Setup
 
-Create a `docker-compose.yml` file with the following content:
+Copy the committed example to `docker-compose.yml` (the real filename is gitignored so your local edits stay out of version control):
+
+```bash
+cp docker-compose.example.yml docker-compose.yml
+```
+
+For reference, its content is:
 
 ```yaml
 version: '3.8'
@@ -59,7 +65,13 @@ volumes:
 
 ## Database Configuration
 
-Create a `mariadb.cnf` file for optimized MySQL settings:
+Copy the committed example to `mariadb.cnf` (also gitignored) for optimized MySQL settings:
+
+```bash
+cp mariadb.cnf.example mariadb.cnf
+```
+
+For reference, its content is:
 
 ```ini
 [mysqld]

@@ -4,6 +4,10 @@ docker-compose.*.yml
 .env
 *.env
 
+# ...but keep the committed example templates (see SETUP.md)
+!docker-compose.example.yml
+!mariadb.cnf.example
+
 # Local configuration files
 mariadb.cnf
 mysql*.cnf
