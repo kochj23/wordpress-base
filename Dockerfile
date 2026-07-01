@@ -46,7 +46,10 @@ RUN mkdir -p /var/cache/nginx /run/nginx \
 COPY supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 
 # Install Redis object cache plugin for WordPress
-RUN curl -o /tmp/redis-cache.zip https://downloads.wordpress.org/plugin/redis-cache.2.6.5.zip \
+# Override the pinned version at build time with:
+#   --build-arg REDIS_CACHE_VERSION=<x.y.z>
+ARG REDIS_CACHE_VERSION=2.6.5
+RUN curl -o /tmp/redis-cache.zip "https://downloads.wordpress.org/plugin/redis-cache.${REDIS_CACHE_VERSION}.zip" \
     && unzip /tmp/redis-cache.zip -d /usr/src/wordpress/wp-content/plugins/ \
     && rm /tmp/redis-cache.zip
 
