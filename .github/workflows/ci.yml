@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  hadolint:
+    name: Lint Dockerfile (hadolint)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run hadolint
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: Dockerfile
+          # Baseline threshold: fail only on errors so CI is green on the
+          # current Dockerfile. Tighten to "warning" once the outstanding
+          # DL3008/DL3015 apt-get notices are addressed.
+          failure-threshold: error
+
+  shellcheck:
+    name: Lint shell scripts (shellcheck)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install shellcheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
+      - name: Run shellcheck
+        # Baseline severity: error. Raise to "warning" after the entrypoint
+        # word-splitting (SC2046) warnings are cleaned up.
+        run: shellcheck --severity=error ./*.sh
+
+  docker-build:
+    name: Docker build smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t wordpress-base:ci .
+      - name: Validate bundled nginx.conf
+        # Confirms the image starts and the shipped nginx.conf is syntactically
+        # valid, without requiring a database.
+        run: docker run --rm --entrypoint nginx wordpress-base:ci -t
