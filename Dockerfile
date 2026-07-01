@@ -50,11 +50,17 @@ RUN curl -o /tmp/redis-cache.zip https://downloads.wordpress.org/plugin/redis-ca
     && unzip /tmp/redis-cache.zip -d /usr/src/wordpress/wp-content/plugins/ \
     && rm /tmp/redis-cache.zip
 
-# Create test files to check web server access
-RUN echo "<?php phpinfo(); ?>" > /var/www/html/info.php \
-    && echo "<html><body><h1>Nginx Test Page</h1><p>If you see this, Nginx is working!</p></body></html>" > /var/www/html/test.html \
-    && echo "<?php echo 'PHP is working!'; ?>" > /var/www/html/test.php \
-    && chown www-data:www-data /var/www/html/info.php /var/www/html/test.html /var/www/html/test.php
+# Optional debug/test files to check web server access.
+# Disabled by default: info.php exposes phpinfo() which leaks the full
+# server configuration to any visitor. Build with --build-arg DEBUG=true
+# only in throwaway/local environments, never in production images.
+ARG DEBUG=false
+RUN if [ "$DEBUG" = "true" ]; then \
+        echo "<?php phpinfo(); ?>" > /var/www/html/info.php \
+        && echo "<html><body><h1>Nginx Test Page</h1><p>If you see this, Nginx is working!</p></body></html>" > /var/www/html/test.html \
+        && echo "<?php echo 'PHP is working!'; ?>" > /var/www/html/test.php \
+        && chown www-data:www-data /var/www/html/info.php /var/www/html/test.html /var/www/html/test.php; \
+    fi
 
 # Copy custom entry point script
 COPY entrypoint.sh /usr/local/bin/custom-entrypoint.sh
