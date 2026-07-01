@@ -1,17 +1,6 @@
 #!/bin/bash
 set -e
 
-# Add Redis configuration to wp-config.php if no# Testing Nginx configuration...
-echo "Testing Nginx configuration..."
-nginx -t || echo "Nginx configuration has errors!"
-
-# Create a basic index.php in case WordPress isn't fully initialized
-if [ ! -f /var/www/html/index.php ]; then
-    echo "Creating a basic index.php file..."
-    echo "<?php echo '<h1>WordPress setup in progress...</h1>'; ?>" > /var/www/html/index.php
-    chown www-data:www-data /var/www/html/index.php
-fi
-
 # Output debugging information for socket permissions
 echo "PHP-FPM socket permissions:"
 ls -la /run/php-fpm.sock 2>/dev/null || echo "Socket not found yet (will be created when PHP-FPM starts)"
@@ -21,10 +10,11 @@ echo
 echo "WordPress directory permissions:"
 ls -la /var/www/html/ | head -10
 
+# Add Redis configuration to wp-config.php if not present
 if [ -f /var/www/html/wp-config.php ]; then
     if ! grep -q "WP_REDIS_HOST" /var/www/html/wp-config.php; then
         wp_config_end=$(grep -n "require_once ABSPATH . 'wp-settings.php';" /var/www/html/wp-config.php | cut -d ":" -f 1)
-        
+
         # Add Redis configuration before wp-settings.php require
         if [ -n "$wp_config_end" ]; then
             # Insert Redis configuration directly before wp-settings.php
@@ -33,7 +23,7 @@ if [ -f /var/www/html/wp-config.php ]; then
             sed -i "$((wp_config_end+2))i define('WP_REDIS_PORT', 6379);" /var/www/html/wp-config.php
             sed -i "$((wp_config_end+3))i define('WP_CACHE', true);" /var/www/html/wp-config.php
             sed -i "$((wp_config_end+4))i " /var/www/html/wp-config.php
-            
+
             echo "Added Redis configuration to wp-config.php"
         fi
     fi
@@ -101,14 +91,14 @@ if [ -f /var/www/html/wp-config-docker.php ] && [ ! -f /var/www/html/wp-config.p
 fi
 
 # Ensure PHP-FPM socket directory has correct permissions
-mkdir -p $(dirname /run/php-fpm.sock)
+mkdir -p "$(dirname /run/php-fpm.sock)"
 # Remove any existing socket to avoid permission issues
 rm -f /run/php-fpm.sock
 # Set proper permissions for the socket directory
-chown -R www-data:www-data $(dirname /run/php-fpm.sock)
-chmod 775 $(dirname /run/php-fpm.sock)
+chown -R www-data:www-data "$(dirname /run/php-fpm.sock)"
+chmod 775 "$(dirname /run/php-fpm.sock)"
 
-# Test configuration files
+# Testing Nginx configuration...
 echo "Testing Nginx configuration..."
 nginx -t || echo "Nginx configuration has errors!"
 
@@ -134,9 +124,9 @@ for i in $(seq 1 $MAX_RETRIES); do
         echo "[$(date)] PHP-FPM socket exists, checking permissions..."
         SOCKET_OWNER=$(stat -c "%U:%G" $SOCKET_PATH 2>/dev/null)
         SOCKET_PERMS=$(stat -c "%a" $SOCKET_PATH 2>/dev/null)
-        
+
         echo "[$(date)] Current socket ownership: $SOCKET_OWNER, permissions: $SOCKET_PERMS"
-        
+
         if [ "$SOCKET_OWNER" != "www-data:www-data" ] || [ "$SOCKET_PERMS" != "660" ]; then
             echo "[$(date)] Fixing socket permissions..."
             chown www-data:www-data $SOCKET_PATH
@@ -146,14 +136,14 @@ for i in $(seq 1 $MAX_RETRIES); do
         else
             echo "[$(date)] Socket permissions are correct"
         fi
-        
+
         # Test connection to make sure it works
         if ! su -s /bin/bash www-data -c "test -r $SOCKET_PATH && test -w $SOCKET_PATH"; then
             echo "[$(date)] WARNING: www-data user cannot access the socket properly!"
         else
             echo "[$(date)] Socket permissions verified working for www-data user"
         fi
-        
+
         break
     else
         echo "[$(date)] Attempt $i/$MAX_RETRIES: Socket not found yet, waiting ${RETRY_INTERVAL}s..."
